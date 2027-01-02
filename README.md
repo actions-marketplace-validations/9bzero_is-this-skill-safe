@@ -157,8 +157,8 @@ the unsafe one exists only so you can see the report format.
 is-this-skill-safe scan [path|https://github.com/owner/repo] [options]
 is-this-skill-safe installed
 is-this-skill-safe scan-all [roots...]   # every installed skill folder, summary table
-is-this-skill-safe lock [path] [--remote <https-url> ...]
-is-this-skill-safe verify [path]
+is-this-skill-safe lock [path] [--remote <https-url> ...] [--commit <sha>]
+is-this-skill-safe verify [path] [--commit <sha>]
 is-this-skill-safe benchmark [--realworld]
 is-this-skill-safe init <claude-code|cursor|github-action|pre-commit> [--write] [--force]
 is-this-skill-safe rules
@@ -177,7 +177,11 @@ skill fetches at run time is not in the folder, so pin it explicitly:
 of the copy you approved, and `verify` re-fetches it and fails if the
 bytes changed (or cannot be fetched — unreachable is not unchanged).
 That only helps if `verify` runs before the skill does; nothing here
-intercepts an agent fetching on its own.
+intercepts an agent fetching on its own. An approval can also be tied
+to the exact commit that was reviewed: `lock ./skill --commit <sha>`
+records it, and `verify ./skill --commit <head-sha>` fails if the head
+moved since review, so a push after approval goes back for a fresh
+look instead of riding on the old one.
 
 Exit codes: `0` passed the gate, `1` findings reached the gate, `2` usage or
 file error. That makes it easy to wire into CI:

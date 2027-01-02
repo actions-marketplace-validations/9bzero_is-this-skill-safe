@@ -72,3 +72,21 @@ test("locks without remote entries still verify as before", async () => {
   assert.equal(result.ok, true);
   assert.equal(result.remoteChecked, 0);
 });
+
+test("approval tied to a commit fails verify when the head moved", async () => {
+  const dir = await skillDir();
+  const lock = await createLock(dir, { commit: "abc1234def5678" });
+  assert.equal(lock.commit, "abc1234def5678");
+  const same = await verifyLock(dir, lock, { commit: "abc1234def5678" });
+  assert.equal(same.ok, true);
+  const moved = await verifyLock(dir, lock, { commit: "9999999aaaaaaa" });
+  assert.equal(moved.ok, false);
+  assert.equal(moved.commitMismatch, true);
+  const unchecked = await verifyLock(dir, lock);
+  assert.equal(unchecked.commitUnchecked, true);
+});
+
+test("a non-SHA commit is rejected at lock time", async () => {
+  const dir = await skillDir();
+  await assert.rejects(() => createLock(dir, { commit: "main" }), /Not a commit SHA/);
+});

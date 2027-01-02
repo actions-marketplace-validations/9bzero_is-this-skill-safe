@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `lock --commit <sha>` ties an approval to the exact commit that was
+  reviewed; `verify --commit <head-sha>` fails if the head moved, so a
+  push after review goes back for a fresh look. The folder hash proved
+  the contents, not which commit the approval belonged to.
+
 - `lock --remote <https-url>` pins remote content a skill fetches at
   run time by the hash of the copy approved at review; `verify`
   re-fetches and fails if it changed, and fails closed if it cannot

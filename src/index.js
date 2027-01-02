@@ -172,6 +172,14 @@ export async function createLock(target, options = {}) {
     algorithm: "sha256",
     files: await hashFiles(target),
   };
+  if (options.commit) {
+    // Tie the approval to the exact commit that was reviewed, not
+    // just to the folder contents. A later push moves the head and
+    // verify fails until someone reviews the new head.
+    const commit = String(options.commit).trim().toLowerCase();
+    if (!/^[0-9a-f]{7,64}$/.test(commit)) throw new Error(`Not a commit SHA: ${options.commit}`);
+    lock.commit = commit;
+  }
   const remote = options.remote || [];
   if (remote.length) {
     lock.remote = [];
@@ -203,9 +211,13 @@ export async function verifyLock(target, lock, options = {}) {
       unreachableRemote.push(pinned.url);
     }
   }
+  const commitMismatch = Boolean(lock.commit && options.commit &&
+    String(options.commit).trim().toLowerCase() !== lock.commit);
+  const commitUnchecked = Boolean(lock.commit && !options.commit);
   return {
-    ok: !missing.length && !added.length && !changed.length && !changedRemote.length && !unreachableRemote.length,
+    ok: !missing.length && !added.length && !changed.length && !changedRemote.length && !unreachableRemote.length && !commitMismatch,
     missing, added, changed, changedRemote, unreachableRemote,
+    commit: lock.commit || null, commitMismatch, commitUnchecked,
     filesChecked: current.length,
     remoteChecked: (lock.remote || []).length,
   };

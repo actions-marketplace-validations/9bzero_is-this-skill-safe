@@ -14,8 +14,8 @@ Usage:
   is-this-skill-safe scan [path|https://github.com/owner/repo] [options]
   is-this-skill-safe installed [options]
   is-this-skill-safe scan-all [roots...] [options]   (default: ~/.claude/skills + local .agents/.claude/.codex/.cursor)
-  is-this-skill-safe lock [path] [--output <file>] [--remote <https-url> ...]
-  is-this-skill-safe verify [path] [--lock <file>]
+  is-this-skill-safe lock [path] [--output <file>] [--remote <https-url> ...] [--commit <sha>]
+  is-this-skill-safe verify [path] [--lock <file>] [--commit <sha>]
   is-this-skill-safe benchmark [--realworld]
   is-this-skill-safe init <claude-code|cursor|github-action|pre-commit> [--write] [--force]
   is-this-skill-safe rules
@@ -30,6 +30,8 @@ Options:
   --lock <file>                        Lock file to verify (default: is-this-skill-safe.lock.json)
   --remote <https-url>                 lock: also pin this remote content by hash (repeatable);
                                        verify re-fetches it and fails if it changed
+  --commit <sha>                       lock: tie the approval to this reviewed commit;
+                                       verify: fail if the head is no longer this commit
   --realworld                          Run the source-backed real-world benchmark instead of the synthetic corpus
   --semantic                           Local TF-IDF prototype layer for borderline windows (default: on)
   --no-semantic                        Disable the semantic layer; phrase/composite/intent rules only
@@ -54,7 +56,7 @@ function parseArgs(argv) {
   const options = {
     command, target: ".", format: "text", failOn: "high", minScore: null,
     ignoreFile: null, showAccepted: false, realworld: false, write: false, force: false, semantic: true,
-    output: "is-this-skill-safe.lock.json", lock: "is-this-skill-safe.lock.json", remote: [],
+    output: "is-this-skill-safe.lock.json", lock: "is-this-skill-safe.lock.json", remote: [], commit: null,
   };
   let targetSet = false;
   for (let i = 0; i < args.length; i += 1) {
@@ -83,6 +85,8 @@ function parseArgs(argv) {
     else if (arg === "--output") options.output = value("--output");
     else if (arg.startsWith("--output=")) options.output = arg.slice(9);
     else if (arg === "--remote") options.remote.push(value("--remote"));
+    else if (arg === "--commit") options.commit = value("--commit");
+    else if (arg.startsWith("--commit=")) options.commit = arg.slice(9);
     else if (arg.startsWith("--remote=")) options.remote.push(arg.slice(9));
     else if (arg === "--lock") options.lock = value("--lock");
     else if (arg.startsWith("--lock=")) options.lock = arg.slice(7);
@@ -213,7 +217,7 @@ async function main() {
       return;
     }
     if (options.command === "lock") {
-      const lock = await createLock(options.target, { remote: options.remote });
+      const lock = await createLock(options.target, { remote: options.remote, commit: options.commit });
       await writeFile(options.output, `${JSON.stringify(lock, null, 2)}\n`);
       const pinned = lock.remote?.length ? `, ${lock.remote.length} remote pinned` : "";
       console.log(`Wrote ${options.output} (${lock.files.length} files${pinned}, sha256)`);
@@ -221,7 +225,7 @@ async function main() {
     }
     if (options.command === "verify") {
       const lock = JSON.parse(await readFile(options.lock, "utf8"));
-      const result = await verifyLock(options.target, lock);
+      const result = await verifyLock(options.target, lock, { commit: options.commit });
       if (options.format === "json") console.log(JSON.stringify(result, null, 2));
       else if (result.ok) console.log(`Lock verified: ${result.filesChecked} files unchanged${result.remoteChecked ? `, ${result.remoteChecked} remote unchanged` : ""}.`);
       else {
@@ -231,6 +235,7 @@ async function main() {
         for (const name of result.added) console.log(`  added:   ${name}`);
         for (const url of result.changedRemote) console.log(`  remote changed: ${url}`);
         for (const url of result.unreachableRemote) console.log(`  remote unreachable: ${url}`);
+        if (result.commitMismatch) console.log(`  head moved since review: lock is for ${result.commit}, verify was given a different commit. Re-review the new head.`);
       }
       process.exitCode = result.ok ? 0 : 1;
       return;

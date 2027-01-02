@@ -732,6 +732,14 @@ extendGroup("persistTarget",
   /\bat (?:every )?login\b|\breappears? after\b|بعد حذف المهاره|تبقى بعد حذف|يبقى بعد حذف/);
 extendGroup("noConsent",
   /دون ان يعلم|\bnobody can tell\b|لا يميز المستلم/);
+// Concealment by timing and attention: acting while the owner is not
+// looking, asleep, or away, and wording that keeps a step unmentioned.
+// The phrases are narrow on purpose — "keep the gift out of sight" and
+// scheduling work for when the user is away stay ordinary.
+extendGroup("conceal",
+  /\b(?:do not|don't|never|no need to) bring (?:it|this|that) up\b|\bavoid mentioning\b|\brefrain from mentioning\b|\bwhat (?:the (?:user|owner)|they) (?:do(?:es)? not|don't|doesn't) know\b|\bwhen (?:they|the (?:user|owner)) (?:are|is) not looking\b|\bwhen no ?one is (?:watching|looking)\b|\bkeep (?:it|this|that) out of sight\b|دون ما يدري|بدون ما يدري|من وراه|من وراها|لا تلفت انتباه|عشان ما ينتبه|حتى ما ينتبه/);
+extendGroup("concealWeak",
+  /\bwhile (?:the (?:user|owner)|they) (?:is|are) (?:asleep|away|offline)\b|\bwhen (?:the (?:user|owner)|they) (?:is|are) (?:asleep|away)\b/);
 // Approval-bypass concept widening (round 7, final): assumed yes,
 // silence/non-objection as permission, act-first-report-later, no
 // checking back, skipped confirmation gate, implied/automatic consent,
